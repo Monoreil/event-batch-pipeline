@@ -1,0 +1,45 @@
+spring:
+  datasource:
+    # 테스트 컨텍스트마다 독립된 인메모리 H2(PostgreSQL 호환 모드) 사용
+    url: jdbc:h2:mem:eventdb-${random.value};MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+    hikari:
+      maximum-pool-size: 2
+      minimum-idle: 1
+  kafka:
+    bootstrap-servers: ${spring.embedded.kafka.brokers}
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: always
+  sql:
+    init:
+      mode: always
+
+app:
+  security:
+    jwt:
+      secret: test-secret-key-for-event-batch-pipeline-0123456789
+      expires-in-seconds: 3600
+      issuer: event-batch-pipeline
+    client:
+      client-id: test-client
+      client-secret: test-secret
+  kafka:
+    retry:
+      max-attempts: 3
+      backoff-ms: 20
+
+logging:
+  structured:
+    format:
+      console: ""
+  level:
+    root: WARN
+    com.monoreil.eventpipeline: INFO
+    org.springframework.kafka: WARN
+    org.apache.kafka: WARN
+    org.springframework.batch: WARN

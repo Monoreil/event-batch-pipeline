@@ -1,0 +1,76 @@
+spring:
+  application:
+    name: event-batch-pipeline
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/eventdb}
+    username: ${DB_USERNAME:event}
+    password: ${DB_PASSWORD:event}
+    driver-class-name: ${DB_DRIVER:org.postgresql.Driver}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: always
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    admin:
+      auto-create: true
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+app:
+  security:
+    jwt:
+      # HS256 서명 키. 운영 환경에서는 반드시 환경변수(JWT_SECRET)로 주입한다.
+      secret: ${JWT_SECRET:local-development-secret-key-change-me-please-0123456789}
+      expires-in-seconds: ${JWT_EXPIRES_IN_SECONDS:3600}
+      issuer: event-batch-pipeline
+    client:
+      client-id: ${API_CLIENT_ID:demo-client}
+      client-secret: ${API_CLIENT_SECRET:demo-secret-change-me}
+  kafka:
+    topics:
+      events: events.raw
+      dlq: events.dlq
+    consumer:
+      group-id: event-batch-pipeline-consumer
+    retry:
+      max-attempts: 3
+      backoff-ms: 500
+  batch:
+    chunk-size: 100
+  aggregation:
+    zone-id: Asia/Seoul
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    root: INFO
+    com.monoreil.eventpipeline: INFO

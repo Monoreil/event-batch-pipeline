@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.monoreil.eventpipeline.mapper.EventAggregationMapper">
+
+    <resultMap id="metricRowMap" type="com.monoreil.eventpipeline.domain.EventMetricRow">
+        <result column="event_type" property="eventType"/>
+        <result column="total_count" property="totalCount"/>
+        <result column="unique_users" property="uniqueUsers"/>
+    </resultMap>
+
+    <select id="selectDistinctEventTypes" resultType="string">
+        SELECT DISTINCT event_type
+        FROM event_record
+        WHERE event_date = #{date}
+        ORDER BY event_type
+    </select>
+
+    <select id="selectMetricForEventType" resultMap="metricRowMap">
+        SELECT event_type,
+               COUNT(*) AS total_count,
+               COUNT(DISTINCT user_id) AS unique_users
+        FROM event_record
+        WHERE event_date = #{date}
+          AND event_type = #{eventType}
+        GROUP BY event_type
+    </select>
+
+    <select id="selectTotalUniqueUsers" resultType="long">
+        SELECT COUNT(DISTINCT user_id)
+        FROM event_record
+        WHERE event_date = #{date}
+    </select>
+
+    <select id="selectDailyMetrics" resultMap="metricRowMap">
+        SELECT event_type,
+               total_count,
+               unique_users
+        FROM daily_event_metric
+        WHERE metric_date = #{date}
+        ORDER BY event_type
+    </select>
+
+    <!-- H2: MERGE ... KEY 구문 -->
+    <insert id="upsertDailyMetric" databaseId="h2">
+        MERGE INTO daily_event_metric (metric_date, event_type, total_count, unique_users, updated_at)
+        KEY (metric_date, event_type)
+        VALUES (#{metricDate}, #{eventType}, #{totalCount}, #{uniqueUsers}, CURRENT_TIMESTAMP)
+    </insert>
+
+    <!-- PostgreSQL: INSERT ... ON CONFLICT DO UPDATE 구문 -->
+    <insert id="upsertDailyMetric" databaseId="postgresql">
+        INSERT INTO daily_event_metric (metric_date, event_type, total_count, unique_users, updated_at)
+        VALUES (#{metricDate}, #{eventType}, #{totalCount}, #{uniqueUsers}, CURRENT_TIMESTAMP)
+        ON CONFLICT (metric_date, event_type) DO UPDATE
+        SET total_count  = EXCLUDED.total_count,
+            unique_users = EXCLUDED.unique_users,
+            updated_at   = CURRENT_TIMESTAMP
+    </insert>
+
+</mapper>

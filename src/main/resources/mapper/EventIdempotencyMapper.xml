@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.monoreil.eventpipeline.mapper.EventIdempotencyMapper">
+
+    <insert id="insert">
+        INSERT INTO event_idempotency (idempotency_key, event_id)
+        VALUES (#{idempotencyKey}, #{eventId})
+    </insert>
+
+    <select id="findEventIdByKey" resultType="string">
+        SELECT event_id
+        FROM event_idempotency
+        WHERE idempotency_key = #{idempotencyKey}
+    </select>
+
+    <delete id="deleteByIdempotencyKey">
+        DELETE FROM event_idempotency
+        WHERE idempotency_key = #{idempotencyKey}
+    </delete>
+
+</mapper>

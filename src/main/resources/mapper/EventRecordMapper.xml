@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.monoreil.eventpipeline.mapper.EventRecordMapper">
+
+    <insert id="insert">
+        INSERT INTO event_record (event_id, event_type, user_id, event_date, occurred_at, properties)
+        VALUES (#{eventId}, #{eventType}, #{userId}, #{eventDate}, #{occurredAt},
+                #{properties,jdbcType=VARCHAR})
+    </insert>
+
+</mapper>
